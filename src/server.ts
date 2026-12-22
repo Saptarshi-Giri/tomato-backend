@@ -5,6 +5,8 @@ import { authRouter } from './routes/auth.js';
 import { evalRouter } from './routes/eval.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
+import { ridersRouter } from './routes/riders.js';
+import { startSweeper } from './locations.js';
 
 const app = express();
 app.use(express.json({
@@ -20,5 +22,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/eval', evalRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/payments', paymentsRouter);
+app.use('/api/riders', ridersRouter);
 app.use(errorHandler);
+startSweeper(); 
 app.listen(port, () => console.log(`API on :${port}`));
