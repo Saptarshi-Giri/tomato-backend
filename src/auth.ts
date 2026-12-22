@@ -16,9 +16,12 @@ export const signToken = (u: AuthUser) =>
 
 export const requireAuth = (req: Request, _res: Response, next: NextFunction) => {
   const h = req.headers.authorization;
-  if (!h?.startsWith('Bearer ')) throw new ApiError(401, 'UNAUTHORIZED', 'Missing bearer token');
+  let token = h?.startsWith('Bearer ') ? h.slice(7) : undefined;
+  if (!token && req.method === 'GET' && req.path.endsWith('/track') && typeof req.query.token === 'string')
+    token = req.query.token;
+  if (!token) throw new ApiError(401, 'UNAUTHORIZED', 'Missing bearer token');
   try {
-    const p = jwt.verify(h.slice(7), secret()) as jwt.JwtPayload;
+    const p = jwt.verify(token, secret()) as jwt.JwtPayload;
     req.user = { id: p.sub as string, role: p.role };
     next();
   } catch {

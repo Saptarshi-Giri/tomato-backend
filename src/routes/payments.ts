@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { pool } from '../db.js';
 import { ApiError } from '../errors.js';
+import { publishOrderEvent } from '../events.js';
 
 export const paymentsRouter = Router();
 
@@ -66,6 +67,7 @@ paymentsRouter.post('/webhook', async (req, res) => {
        WHERE id=$1`, [o.id]);
 
     await c.query('COMMIT');
+        publishOrderEvent(o.id, o.status === 'PLACED' ? 'ACCEPTED' : o.status, o.rider_id).catch(console.error);
     res.json({ status: 'processed' });
   } catch (e) {
     await c.query('ROLLBACK');

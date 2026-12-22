@@ -3,6 +3,7 @@ import { pool } from './db.js';
 import { ApiError } from './errors.js';
 import { nearestOnlineRiders } from './locations.js';
 import { queueConnection, enqueueDispatch, scheduleExpiry } from './queue.js';
+import { publishOrderEvent } from './events.js';
 
 const OFFER_TTL_MS = 30_000;
 const RADIUS_KM = Number(process.env.DISPATCH_RADIUS_KM ?? 5);
@@ -26,6 +27,7 @@ async function tryOffer(orderId: string, riderId: string) {
       `INSERT INTO offers(order_id, rider_id, expires_at)
        VALUES($1,$2, now() + interval '30 seconds') RETURNING id`, [orderId, riderId]);
     await c.query('COMMIT');
+    // publishOrderEvent(of.order_id, 'READY', riderId).catch(console.error);
     return ins.rows[0] as { id: string };
   } catch (e: any) {
     await c.query('ROLLBACK');
@@ -98,6 +100,7 @@ export async function acceptOffer(riderId: string, offerId: string) {
 
     await c.query(`UPDATE offers SET status='ACCEPTED' WHERE id=$1`, [offerId]);
     await c.query('COMMIT');
+    publishOrderEvent(of.order_id, 'READY', riderId).catch(console.error);
     return { offer_id: offerId, order_id: of.order_id, status: 'ACCEPTED' };
   } catch (e) {
     await c.query('ROLLBACK');

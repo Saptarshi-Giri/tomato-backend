@@ -4,6 +4,7 @@ import { pool } from '../db.js';
 import { ApiError } from '../errors.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { formatOrder, canView, transition } from '../orders.js';
+import { openTrack } from '../tracking.js';
 
 export const ordersRouter = Router();
 ordersRouter.use(requireAuth);
@@ -55,4 +56,8 @@ ordersRouter.post('/:id/status', async (req, res) => {
     status: z.enum(['ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']),
   }).parse(req.body);
   res.json(await transition(id, req.user!, status));
+});
+
+ordersRouter.get('/:id/track', async (req, res) => {
+  await openTrack(req, res, z.string().uuid().parse(req.params.id));
 });
