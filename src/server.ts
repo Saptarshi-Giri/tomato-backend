@@ -4,9 +4,12 @@ import { errorHandler } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { evalRouter } from './routes/eval.js';
 import { ordersRouter } from './routes/orders.js';
+import { paymentsRouter } from './routes/payments.js';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({
+  verify: (req: any, _res, buf) => { req.rawBody = buf; },
+}));
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -16,5 +19,6 @@ const port = Number(process.env.PORT ?? 3000);
 app.use('/api/auth', authRouter);
 app.use('/api/eval', evalRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/payments', paymentsRouter);
 app.use(errorHandler);
 app.listen(port, () => console.log(`API on :${port}`));
