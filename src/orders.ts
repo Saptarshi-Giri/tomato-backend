@@ -1,6 +1,7 @@
 import { pool } from './db.js';
 import { ApiError } from './errors.js';
 import type { AuthUser } from './auth.js';
+import { enqueueDispatch } from './queue.js';
 
 const FLOW: Record<string, string[]> = {
   PLACED: ['ACCEPTED', 'CANCELLED'],
@@ -74,7 +75,7 @@ export async function transition(orderId: string, user: AuthUser, to: string) {
       await c.query(`UPDATE riders SET active_count = active_count - 1 WHERE id=$1 AND active_count > 0`, [o.rider_id]);
 
     await c.query('COMMIT');
-    // TODO (Day 2): if (to === 'READY') enqueue dispatch job
+        if (to === 'READY') enqueueDispatch(orderId).catch(console.error); // sweeper recovers if this fails
     return formatOrder(u.rows[0]);
   } catch (e) {
     await c.query('ROLLBACK');

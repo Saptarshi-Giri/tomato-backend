@@ -57,3 +57,6 @@ CREATE TABLE IF NOT EXISTS payment_events (
   order_id UUID NOT NULL,
   received_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE INDEX IF NOT EXISTS orders_ready_unassigned
+  ON orders(status) WHERE status = 'READY' AND rider_id IS NULL;

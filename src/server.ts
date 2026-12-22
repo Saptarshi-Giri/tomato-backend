@@ -7,6 +7,7 @@ import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { ridersRouter } from './routes/riders.js';
 import { startSweeper } from './locations.js';
+import { startDispatchWorker, startDispatchSweeper } from './dispatch.js';
 
 const app = express();
 app.use(express.json({
@@ -25,4 +26,6 @@ app.use('/api/payments', paymentsRouter);
 app.use('/api/riders', ridersRouter);
 app.use(errorHandler);
 startSweeper(); 
+startDispatchWorker(); 
+startDispatchSweeper();
 app.listen(port, () => console.log(`API on :${port}`));
