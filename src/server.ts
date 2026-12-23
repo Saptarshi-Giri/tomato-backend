@@ -8,6 +8,7 @@ import { paymentsRouter } from './routes/payments.js';
 import { ridersRouter } from './routes/riders.js';
 import { startSweeper } from './locations.js';
 import { startDispatchWorker, startDispatchSweeper } from './dispatch.js';
+import { supportRouter } from './routes/support.js';
 
 const app = express();
 app.use(express.json({
@@ -24,6 +25,7 @@ app.use('/api/eval', evalRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/payments', paymentsRouter);
 app.use('/api/riders', ridersRouter);
+app.use('/api/support', supportRouter);
 app.use(errorHandler);
 startSweeper(); 
 startDispatchWorker(); 
