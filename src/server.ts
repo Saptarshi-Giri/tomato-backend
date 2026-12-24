@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
 import { errorHandler } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { evalRouter } from './routes/eval.js';
@@ -9,6 +10,7 @@ import { ridersRouter } from './routes/riders.js';
 import { startSweeper } from './locations.js';
 import { startDispatchWorker, startDispatchSweeper } from './dispatch.js';
 import { supportRouter } from './routes/support.js';
+import { openapi } from './openapi.js';
 
 const app = express();
 app.use(express.json({
@@ -20,6 +22,8 @@ app.get('/health', (_req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 3000);
+app.get('/openapi.json', (_req, res) => res.json(openapi));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 app.use('/api/auth', authRouter);
 app.use('/api/eval', evalRouter);
 app.use('/api/orders', ordersRouter);
