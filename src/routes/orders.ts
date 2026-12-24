@@ -5,6 +5,7 @@ import { ApiError } from '../errors.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { formatOrder, canView, transition } from '../orders.js';
 import { openTrack } from '../tracking.js';
+import { rateLimit } from '../rateLimit.js';
 
 export const ordersRouter = Router();
 ordersRouter.use(requireAuth);
@@ -19,7 +20,7 @@ const createSchema = z.object({
   dest: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
 });
 
-ordersRouter.post('/', requireRole('customer'), async (req, res) => {
+ordersRouter.post('/', rateLimit({ name: 'order-create', limit: 300, windowSec: 60 }), requireRole('customer'), async (req, res) => {
   const key = req.header('Idempotency-Key');
   if (!key) throw new ApiError(400, 'VALIDATION_ERROR', 'Idempotency-Key header is required');
   const b = createSchema.parse(req.body);

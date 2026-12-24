@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { pool } from '../db.js';
 import { ApiError } from '../errors.js';
 import { signToken } from '../auth.js';
+import { rateLimit } from '../rateLimit.js';
 
 export const authRouter = Router();
+authRouter.use(rateLimit({ name: 'auth', limit: 20, windowSec: 60, by: 'ip' }));
 
 const registerSchema = z.object({
   name: z.string().min(1),

@@ -11,8 +11,10 @@ import { startSweeper } from './locations.js';
 import { startDispatchWorker, startDispatchSweeper } from './dispatch.js';
 import { supportRouter } from './routes/support.js';
 import { openapi } from './openapi.js';
+import { rateLimit } from './rateLimit.js';
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({
   verify: (req: any, _res, buf) => { req.rawBody = buf; },
 }));
@@ -24,6 +26,10 @@ app.get('/health', (_req, res) => {
 const port = Number(process.env.PORT ?? 3000);
 app.get('/openapi.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/api', rateLimit({
+  name: 'api', limit: 1200, windowSec: 60,
+  skip: r => r.path.startsWith('/payments/') || r.path.startsWith('/eval/'),
+}));
 app.use('/api/auth', authRouter);
 app.use('/api/eval', evalRouter);
 app.use('/api/orders', ordersRouter);

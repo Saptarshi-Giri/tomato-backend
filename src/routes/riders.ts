@@ -4,6 +4,7 @@ import { ApiError } from '../errors.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { recordLocation } from '../locations.js';
 import { acceptOffer, listOffers } from '../dispatch.js';
+import { rateLimit } from '../rateLimit.js';
 
 export const ridersRouter = Router();
 ridersRouter.use(requireAuth);
@@ -13,7 +14,7 @@ const locSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 
-ridersRouter.post('/:id/location', requireRole('rider', 'admin'), async (req, res) => {
+ridersRouter.post('/:id/location', rateLimit({ name: 'loc', limit: 120, windowSec: 60 }), requireRole('rider', 'admin'), async (req, res) => {
   const id = z.string().uuid().parse(req.params.id);
   if (req.user!.role === 'rider' && req.user!.id !== id)
     throw new ApiError(403, 'FORBIDDEN', 'Cannot post location for another rider');
