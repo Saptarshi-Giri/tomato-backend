@@ -1,0 +1,48 @@
+databases:
+  - name: tomato-db
+    plan: free
+    region: singapore
+    databaseName: tomato
+
+services:
+  - type: keyvalue
+    name: tomato-kv
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: []            # internal access only
+
+  - type: web
+    name: tomato-api
+    runtime: node
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/migrate.js && node dist/seed.js && node dist/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-kv
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
