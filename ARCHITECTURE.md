@@ -77,7 +77,7 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
   [*] --> PLACED
-  PLACED --> ACCEPTED: payment webhook (PAID)
+  PLACED --> ACCEPTED: payment webhook PAID
   PLACED --> CANCELLED
   ACCEPTED --> READY: restaurant
   ACCEPTED --> CANCELLED
@@ -104,32 +104,42 @@ Simplified from `src/schema.sql`.
 ```mermaid
 erDiagram
   USERS ||--o{ ORDERS : places
-  USERS ||--o| RIDERS : "is"
+  USERS ||--o| RIDERS : is
   USERS ||--o{ RESTAURANTS : owns
   RESTAURANTS ||--o{ ORDERS : receives
-  RIDERS ||--o{ ORDERS : "delivers"
-  ORDERS ||--o{ OFFERS : "offered via"
+  RIDERS ||--o{ ORDERS : delivers
+  ORDERS ||--o{ OFFERS : offered_via
   RIDERS ||--o{ OFFERS : receives
-  ORDERS ||--o{ PAYMENT_EVENTS : "paid by"
+  ORDERS ||--o{ PAYMENT_EVENTS : paid_by
 
-  USERS { uuid id PK
-          text email
-          text role }
-  RIDERS { uuid id PK
-           int capacity
-           int active_count "CHECK 0..capacity" }
-  ORDERS { uuid id PK
-           text status "CHECK state set"
-           text payment_status
-           uuid rider_id "NULL until accepted"
-           text idempotency_key "UNIQUE with customer_id"
-           jsonb items
-           numeric total
-           timestamptz ready_at }
-  OFFERS { uuid id PK
-           text status "PENDING, ACCEPTED, EXPIRED"
-           timestamptz expires_at }
-  PAYMENT_EVENTS { text id PK "provider event id" }
+  USERS {
+    uuid id PK
+    text email
+    text role
+  }
+  RIDERS {
+    uuid id PK
+    int capacity
+    int active_count "CHECK between 0 and capacity"
+  }
+  ORDERS {
+    uuid id PK
+    text status "CHECK state set"
+    text payment_status
+    uuid rider_id "NULL until accepted"
+    text idempotency_key "UNIQUE with customer_id"
+    jsonb items
+    numeric total
+    timestamptz ready_at
+  }
+  OFFERS {
+    uuid id PK
+    text status "PENDING or ACCEPTED or EXPIRED"
+    timestamptz expires_at
+  }
+  PAYMENT_EVENTS {
+    text id PK "provider event id"
+  }
 ```
 
 Constraints and indexes that carry correctness:
@@ -285,13 +295,13 @@ Outcomes: forged → 401, stale → 401, valid → 200 and applied, duplicate �
 
 ```mermaid
 flowchart LR
-  Q[Question + order_id] --> A{Ownership check}
-  A -- not yours --> N[404]
-  A -- ok --> L[Gemini function-calling loop<br/>12 s timeout]
-  L -->|tool calls| T[get_order_status · get_rider_location · get_eta<br/>get_order_timeline · classify_delay]
+  Q["Question and order_id"] --> A{"Ownership check"}
+  A -->|not yours| N["404"]
+  A -->|ok| L["Gemini function-calling loop, 12 s timeout"]
+  L -->|tool calls| T["get_order_status, get_rider_location, get_eta, get_order_timeline, classify_delay"]
   T --> L
-  L -->|answer + tools used| R[Response: answer, source, tool_calls, facts]
-  L -. no tool call / error / timeout .-> F[Rules-based fallback]
+  L -->|answer and tools used| R["Response: answer, source, tool_calls, facts"]
+  L -.->|no tool call, error or timeout| F["Rules-based fallback"]
   F --> R
 ```
 
