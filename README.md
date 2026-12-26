@@ -1,4 +1,4 @@
-# 🍅 Tomato Backend
+# Tomato Backend
 
 **Order → payment → dispatch → live tracking** for a single-city food delivery service built for **50,000 orders/day**.
 When food is ready, the nearest free rider gets an offer within seconds. No order can go to two riders, no rider can carry more than their capacity, and customers watch the rider move live with an ETA.
@@ -116,6 +116,9 @@ All variables are documented in `.env.example` with placeholder values. **No rea
 | `ENABLE_EVAL_HOOKS` | `true` enables `POST /api/eval/actors` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI support (optional; without a key it uses the rules fallback) |
 | `DISPATCH_RADIUS_KM` | Rider search radius, default `5` |
+| `PORT` | HTTP port, default `3000` |
+| `RATE_LIMIT_ENABLED` | `true` turns rate limiting on |
+| `RATE_LIMIT_MULTIPLIER` | Scales all rate limits (default `1`) |
 
 ---
 
