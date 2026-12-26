@@ -5,6 +5,7 @@ const BASE = process.env.TEST_BASE_URL ?? 'http://localhost:3000';
 const SECRET = process.env.WEBHOOK_SECRET ?? 'whsec_aiopen_r2_test';
 const NEAR = { lat: 20.29, lng: 85.82 };
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+// const created: string[] = [];
 
 async function api(method: string, path: string, token?: string, body?: unknown, headers: Record<string, string> = {}) {
   const res = await fetch(BASE + path, {
@@ -84,7 +85,8 @@ describe('dispatch races', () => {
     const a = await actors(1, 1, 1, 2);
     const [rider] = a.riders;
     await ping(rider);
-    for (let i = 0; i < 5; i++) await readyOrder(a.customers[0], a.restaurants[0]);
+    const created: string[] = [];
+    for (let i = 0; i < 5; i++) created.push(await readyOrder(a.customers[0], a.restaurants[0]));
     await sleep(3000);
 
     const offers = await offersOf(rider);
@@ -106,6 +108,10 @@ describe('dispatch races', () => {
 
     await sleep(6000);
     expect(await offersOf(rider)).toHaveLength(0);        // full again
+    
+    // cleanup: cancel leftovers so they can't leak into later tests (409 on finished orders is fine)
+    for (const id of created)
+      await api('POST', `/api/orders/${id}/status`, a.restaurants[0].token, { status: 'CANCELLED' });
   });
 
   it('parallel dispatch: no double assignment, no over-capacity', async () => {
@@ -138,16 +144,26 @@ describe('dispatch races', () => {
     }));
     await sleep(3000);
 
-    expect(new Set(wins.map(w => w.order)).size).toBe(wins.length);   // no order won twice
+        expect(new Set(wins.map(w => w.order)).size).toBe(wins.length);   // no order won twice
     expect(wins.length).toBe(target);                                  // all 20 slots filled
 
-    // ground truth from the API
-    const perRider = new Map<string, number>();
-    for (const id of oids) {
-      const o = await api('GET', `/api/orders/${id}`, owner.get(id).token);
-      if (o.body.rider_id) perRider.set(o.body.rider_id, (perRider.get(o.body.rider_id) ?? 0) + 1);
-    }
+    const perRider = new Map<string, number>();                        // capacity, from accepted offers
+    for (const w of wins) perRider.set(w.rider, (perRider.get(w.rider) ?? 0) + 1);
     for (const n of perRider.values()) expect(n).toBeLessThanOrEqual(CAP);
-    expect([...perRider.values()].reduce((s, n) => s + n, 0)).toBe(target);
+
+    // ground truth from the API, for this test's own orders only
+    const assignedTo = new Map<string, string>();
+    for (const id of oids) {
+      let o = await api('GET', `/api/orders/${id}`, owner.get(id).token);
+      for (let i = 0; i < 3 && o.status !== 200; i++) {      // tolerate a transient failure
+        await sleep(1000);
+        o = await api('GET', `/api/orders/${id}`, owner.get(id).token);
+      }
+      expect(o.status, `GET ${id} -> ${JSON.stringify(o.body)}`).toBe(200);
+      if (o.body.rider_id) assignedTo.set(id, o.body.rider_id);
+    }
+    const own = wins.filter(w => owner.has(w.order));
+    expect(assignedTo.size).toBe(own.length);
+    for (const w of own) expect(assignedTo.get(w.order)).toBe(w.rider);
   });
 });
