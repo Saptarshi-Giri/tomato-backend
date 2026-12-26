@@ -158,18 +158,18 @@ sequenceDiagram
   participant RI as Rider
 
   RS->>API: status READY
-  API->>PG: UPDATE order (row lock) + COMMIT
-  API->>Q: add dispatch-{orderId}
-  Q->>W: job
+  API->>PG: UPDATE order under row lock, then COMMIT
+  API->>Q: add job dispatch-orderId
+  Q->>W: dispatch job
   W->>RD: GEOSEARCH nearest online riders
-  W->>PG: tryOffer: lock order, lock rider, check capacity
-  PG-->>W: offer created (PENDING, TTL 30 s)
-  W->>Q: add expire-{offerId} (delay 30 s)
+  W->>PG: tryOffer - lock order, lock rider, check capacity
+  PG-->>W: offer created, PENDING, TTL 30 s
+  W->>Q: add job expire-offerId, delay 30 s
   RI->>API: GET offers
   RI->>API: POST accept
-  API->>PG: lock offer, order, rider; atomic capacity update
-  PG-->>API: ACCEPTED (one winner)
-  API-->>RI: 200 (others 409)
+  API->>PG: lock offer, order, rider and run atomic capacity update
+  PG-->>API: ACCEPTED, exactly one winner
+  API-->>RI: 200 for the winner, 409 for the others
 ```
 
 ### Four independent layers
